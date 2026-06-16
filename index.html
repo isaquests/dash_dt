@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WIN Trader — Gestão de Risco</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0e0f11;
+    --surface: #16181c;
+    --surface2: #1e2127;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8e9eb;
+    --muted: #6b7280;
+    --green: #22c55e;
+    --green-dim: rgba(34,197,94,0.12);
+    --red: #ef4444;
+    --red-dim: rgba(239,68,68,0.12);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245,158,11,0.12);
+    --blue: #3b82f6;
+    --blue-dim: rgba(59,130,246,0.12);
+    --accent: #6366f1;
+    --accent-dim: rgba(99,102,241,0.15);
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* LAYOUT */
+  .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+  header {
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--accent); }
+
+  nav { display: flex; gap: 4px; }
+
+  nav button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 500;
+  }
+
+  nav button:hover { color: var(--text); background: var(--surface2); }
+  nav button.active { color: var(--text); background: var(--surface2); }
+
+  main { flex: 1; padding: 28px 24px; max-width: 960px; margin: 0 auto; width: 100%; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 12px;
+  }
+
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .metric {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+
+  .metric-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .metric-value { font-size: 22px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+  .metric-value.green { color: var(--green); }
+  .metric-value.red { color: var(--red); }
+  .metric-value.amber { color: var(--amber); }
+  .metric-value.blue { color: var(--blue); }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  /* FORM */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: block; font-weight: 500; }
+
+  input, select, textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 11px 24px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    width: 100%;
+  }
+
+  .btn:hover { opacity: 0.85; }
+  .btn:active { opacity: 0.7; }
+  .btn.secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border2);
+  }
+
+  /* BADGES */
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .badge.green { background: var(--green-dim); color: var(--green); }
+  .badge.red { background: var(--red-dim); color: var(--red); }
+  .badge.amber { background: var(--amber-dim); color: var(--amber); }
+  .badge.blue { background: var(--blue-dim); color: var(--blue); }
+
+  /* RULES */
+  .rule {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .rule.red { background: var(--red-dim); border-left: 3px solid var(--red); }
+  .rule.green { background: var(--green-dim); border-left: 3px solid var(--green); }
+  .rule.amber { background: var(--amber-dim); border-left: 3px solid var(--amber); }
+
+  /* SLIDER */
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .slider-label { font-size: 13px; color: var(--muted); min-width: 140px; }
+  .slider-row input[type=range] { flex: 1; accent-color: var(--accent); }
+  .slider-val { font-size: 13px; font-weight: 600; font-family: 'JetBrains Mono', monospace; min-width: 56px; text-align: right; color: var(--text); }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 10px 14px;
+    text-align: left;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 11px 14px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 24px 0 12px;
+  }
+
+  /* PROGRESS BAR */
+  .progress-wrap { background: var(--surface2); border-radius: 999px; height: 6px; overflow: hidden; margin-top: 6px; }
+  .progress-bar { height: 6px; border-radius: 999px; background: var(--green); transition: width 0.3s; }
+  .progress-bar.amber { background: var(--amber); }
+  .progress-bar.red { background: var(--red); }
+
+  /* SCENARIO CARD */
+  .scenario {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+  }
+  .scenario.highlight { border-color: rgba(34,197,94,0.3); }
+  .scenario-name { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+  .scenario-desc { font-size: 11px; color: var(--muted); }
+  .scenario-val { font-size: 18px; font-weight: 600; font-family: 'JetBrains Mono', monospace; text-align: right; }
+  .scenario-sub { font-size: 11px; color: var(--muted); text-align: right; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 12px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    z-index: 999;
+    transition: transform 0.3s;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.green { border-color: var(--green); color: var(--green); }
+  .toast.red { border-color: var(--red); color: var(--red); }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  /* CONFIG BANNER */
+  .config-banner {
+    background: var(--amber-dim);
+    border: 1px solid rgba(245,158,11,0.25);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 12px;
+    color: var(--amber);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* DIVIDER */
+  hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  /* MONO */
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  @media (max-width: 600px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    main { padding: 16px; }
+    nav button { font-size: 12px; padding: 6px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">WIN<span>trader</span></div>
+  <nav>
+    <button class="active" onclick="showPage('dashboard', this)">Dashboard</button>
+    <button onclick="showPage('simulador', this)">Simulador</button>
+    <button onclick="showPage('registrar', this)">Registrar</button>
+    <button onclick="showPage('historico', this)">Histórico</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+
+    <div id="config-banner" class="config-banner" style="display:none;">
+      ⚠️ SheetDB não configurado — os trades estão sendo salvos só neste navegador. <a href="#" onclick="showPage('config',document.querySelector('nav button:last-child'))" style="color:var(--amber);margin-left:4px;">Configurar agora</a>
+    </div>
+
+    <div class="metric-grid" id="dash-metrics">
+      <div class="metric">
+        <div class="metric-label">Capital inicial</div>
+        <div class="metric-value blue mono" id="d-capital">R$ 1.000</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Resultado hoje</div>
+        <div class="metric-value mono" id="d-hoje">R$ 0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Total acumulado</div>
+        <div class="metric-value mono" id="d-total">R$ 0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Taxa de acerto</div>
+        <div class="metric-value mono" id="d-taxa">—</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Trades hoje</div>
+        <div class="metric-value mono" id="d-trades-hoje">0 / 5</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Total de trades</div>
+        <div class="metric-value mono" id="d-total-trades">0</div>
+      </div>
+    </div>
+
+    <div class="section-title">Meta diária — R$ 100</div>
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:13px;color:var(--muted);">Progresso do dia</span>
+        <span class="mono" style="font-size:13px;font-weight:600;" id="d-meta-pct">0%</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="d-meta-bar" style="width:0%"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--muted);">
+        <span id="d-meta-valor">R$ 0 de R$ 100</span>
+        <span id="d-status-dia">—</span>
+      </div>
+    </div>
+
+    <div class="section-title">Limite de perda diária — R$ 60</div>
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:13px;color:var(--muted);">Perda consumida hoje</span>
+        <span class="mono" style="font-size:13px;font-weight:600;" id="d-loss-pct">0%</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar amber" id="d-loss-bar" style="width:0%"></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;" id="d-loss-valor">R$ 0 de R$ 60 perdidos</div>
+    </div>
+
+    <div class="section-title">Regras do dia</div>
+    <div class="rule red">🛑 Perda máxima: R$ 60 (3 losses). Bateu → fecha a plataforma.</div>
+    <div class="rule green">✅ Meta: R$ 100. Atingiu → fecha tudo. Vai ler, se exercitar.</div>
+    <div class="rule amber">⚠️ Máximo de 5 trades por dia. Sem exceção.</div>
+    <div class="rule amber">⚠️ 2 losses seguidos → pausa de 30 min antes de voltar.</div>
+
+    <div class="section-title">Últimos trades</div>
+    <div class="table-wrap" id="dash-tabela">
+      <div class="empty">Nenhum trade registrado ainda.</div>
+    </div>
+  </div>
+
+  <!-- SIMULADOR -->
+  <div class="page" id="page-simulador">
+    <div class="metric-grid">
+      <div class="metric">
+        <div class="metric-label">Capital</div>
+        <div class="metric-value mono">R$ 1.000</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Risco/trade (2%)</div>
+        <div class="metric-value amber mono">R$ 20</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Stop</div>
+        <div class="metric-value mono">100 pts</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Alvo (1:3)</div>
+        <div class="metric-value green mono">R$ 60</div>
+      </div>
+    </div>
+
+    <div class="section-title">Simulador interativo</div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="slider-row">
+        <span class="slider-label">Taxa de acerto</span>
+        <input type="range" min="20" max="80" value="40" step="5" id="sim-wr" oninput="simUpdate()">
+        <span class="slider-val" id="sim-wr-out">40%</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">Trades por dia</span>
+        <input type="range" min="1" max="5" value="3" step="1" id="sim-td" oninput="simUpdate()">
+        <span class="slider-val" id="sim-td-out">3</span>
+      </div>
+      <hr>
+      <div class="metric-grid" style="margin-bottom:0;">
+        <div class="metric">
+          <div class="metric-label">Resultado/dia</div>
+          <div class="metric-value mono" id="sim-daily">+R$ 24</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">20 dias</div>
+          <div class="metric-value mono" id="sim-month">+R$ 480</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Capital final</div>
+          <div class="metric-value mono" id="sim-capital">R$ 1.480</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Dias até zerar</div>
+          <div class="metric-value mono" id="sim-ruin">∞</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Cenários fixos — 3 trades/dia</div>
+    <div class="scenario">
+      <div>
+        <div class="scenario-name">Pessimista <span class="badge amber">30% acerto</span></div>
+        <div class="scenario-desc">18 gains × R$60 — 42 losses × R$20 em 20 dias</div>
+      </div>
+      <div>
+        <div class="scenario-val red">-R$ 756</div>
+        <div class="scenario-sub">capital: R$ 244</div>
+      </div>
+    </div>
+    <div class="scenario">
+      <div>
+        <div class="scenario-name">Neutro <span class="badge blue">40% acerto</span></div>
+        <div class="scenario-desc">24 gains × R$60 — 36 losses × R$20 em 20 dias</div>
+      </div>
+      <div>
+        <div class="scenario-val amber">+R$ 480</div>
+        <div class="scenario-sub">capital: R$ 1.480</div>
+      </div>
+    </div>
+    <div class="scenario highlight">
+      <div>
+        <div class="scenario-name">Realista <span class="badge green">50% acerto</span></div>
+        <div class="scenario-desc">30 gains × R$60 — 30 losses × R$20 em 20 dias</div>
+      </div>
+      <div>
+        <div class="scenario-val green">+R$ 1.200</div>
+        <div class="scenario-sub">capital: R$ 2.200</div>
+      </div>
+    </div>
+    <div class="scenario">
+      <div>
+        <div class="scenario-name">Otimista <span class="badge green">60% acerto</span></div>
+        <div class="scenario-desc">36 gains × R$60 — 24 losses × R$20 em 20 dias</div>
+      </div>
+      <div>
+        <div class="scenario-val green">+R$ 1.680</div>
+        <div class="scenario-sub">capital: R$ 2.680</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGISTRAR -->
+  <div class="page" id="page-registrar">
+    <div class="card">
+      <div class="card-title">Novo trade</div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Data</label>
+          <input type="date" id="f-data">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Horário de entrada</label>
+          <input type="time" id="f-hora">
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label">Setup</label>
+          <select id="f-setup">
+            <option value="">Selecione</option>
+            <option>Rompimento S/R</option>
+            <option>Reversão em extremo</option>
+            <option>Médias móveis</option>
+            <option>Outro</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Direção</label>
+          <select id="f-direcao">
+            <option value="">Selecione</option>
+            <option>Compra</option>
+            <option>Venda</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Resultado</label>
+          <select id="f-resultado">
+            <option value="">Selecione</option>
+            <option value="gain">✅ Gain</option>
+            <option value="loss">❌ Loss</option>
+            <option value="be">➡️ Breakeven</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label">Entrada (pts)</label>
+          <input type="number" id="f-entrada" placeholder="ex: 128500">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Stop (pts)</label>
+          <input type="number" id="f-stop" placeholder="ex: 128400">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Alvo (pts)</label>
+          <input type="number" id="f-alvo" placeholder="ex: 128800">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Resultado em R$</label>
+          <input type="number" id="f-valor" placeholder="ex: 60 ou -20">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Seguiu a regra?</label>
+          <select id="f-regra">
+            <option value="">Selecione</option>
+            <option value="sim">Sim</option>
+            <option value="nao">Não</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Observações (opcional)</label>
+        <textarea id="f-obs" rows="3" placeholder="O que aconteceu? Entrou cedo, stop muito curto..."></textarea>
+      </div>
+
+      <button class="btn" onclick="salvarTrade()">Salvar trade</button>
+    </div>
+  </div>
+
+  <!-- HISTÓRICO -->
+  <div class="page" id="page-historico">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <div style="display:flex;gap:8px;">
+        <select id="filtro-resultado" onchange="renderHistorico()" style="width:auto;">
+          <option value="">Todos</option>
+          <option value="gain">Gain</option>
+          <option value="loss">Loss</option>
+          <option value="be">Breakeven</option>
+        </select>
+        <select id="filtro-regra" onchange="renderHistorico()" style="width:auto;">
+          <option value="">Regra: todas</option>
+          <option value="sim">Seguiu a regra</option>
+          <option value="nao">Não seguiu</option>
+        </select>
+      </div>
+      <button class="btn secondary" style="width:auto;padding:8px 16px;" onclick="exportarCSV()">Exportar CSV</button>
+    </div>
+
+    <div class="metric-grid" style="margin-bottom:20px;">
+      <div class="metric">
+        <div class="metric-label">Total trades</div>
+        <div class="metric-value mono" id="h-total">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Gains</div>
+        <div class="metric-value green mono" id="h-gains">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Losses</div>
+        <div class="metric-value red mono" id="h-losses">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Sem regra → loss</div>
+        <div class="metric-value amber mono" id="h-semregra">0%</div>
+      </div>
+    </div>
+
+    <div class="table-wrap" id="hist-tabela">
+      <div class="empty">Nenhum trade registrado ainda.</div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// =====================
+// CONFIG — cole sua URL do SheetDB aqui
+// =====================
+const SHEETDB_URL = ''; // ex: 'https://sheetdb.io/api/v1/XXXXXXXX'
+
+// =====================
+// STATE
+// =====================
+let trades = JSON.parse(localStorage.getItem('win_trades') || '[]');
+
+// =====================
+// NAVIGATION
+// =====================
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'historico') renderHistorico();
+}
+
+// =====================
+// TOAST
+// =====================
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast', 2500);
+}
+
+// =====================
+// SAVE TRADE
+// =====================
+async function salvarTrade() {
+  const trade = {
+    id: Date.now(),
+    data: document.getElementById('f-data').value,
+    hora: document.getElementById('f-hora').value,
+    setup: document.getElementById('f-setup').value,
+    direcao: document.getElementById('f-direcao').value,
+    resultado: document.getElementById('f-resultado').value,
+    entrada: document.getElementById('f-entrada').value,
+    stop: document.getElementById('f-stop').value,
+    alvo: document.getElementById('f-alvo').value,
+    valor: parseFloat(document.getElementById('f-valor').value) || 0,
+    regra: document.getElementById('f-regra').value,
+    obs: document.getElementById('f-obs').value,
+  };
+
+  if (!trade.data || !trade.resultado || !trade.setup) {
+    showToast('Preencha data, setup e resultado.', 'red');
+    return;
+  }
+
+  // Salva local
+  trades.push(trade);
+  localStorage.setItem('win_trades', JSON.stringify(trades));
+
+  // Tenta salvar no SheetDB
+  if (SHEETDB_URL) {
+    try {
+      await fetch(SHEETDB_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: [trade] })
+      });
+    } catch(e) { console.warn('SheetDB offline, salvo só local.'); }
+  }
+
+  showToast('Trade salvo!', 'green');
+  limparForm();
+  renderDashboard();
+}
+
+function limparForm() {
+  ['f-data','f-hora','f-setup','f-direcao','f-resultado','f-entrada','f-stop','f-alvo','f-valor','f-regra','f-obs']
+    .forEach(id => { document.getElementById(id).value = ''; });
+}
+
+// =====================
+// DASHBOARD
+// =====================
+function renderDashboard() {
+  const hoje = new Date().toISOString().split('T')[0];
+  const todayTrades = trades.filter(t => t.data === hoje);
+  const total = trades.reduce((s, t) => s + (t.valor || 0), 0);
+  const todayTotal = todayTrades.reduce((s, t) => s + (t.valor || 0), 0);
+  const todayLoss = todayTrades.filter(t => t.resultado === 'loss').reduce((s, t) => s + Math.abs(t.valor || 20), 0);
+  const gains = trades.filter(t => t.resultado === 'gain').length;
+  const total_trades = trades.length;
+  const taxa = total_trades > 0 ? Math.round((gains / total_trades) * 100) : null;
+
+  document.getElementById('d-hoje').textContent = fmt(todayTotal);
+  document.getElementById('d-hoje').className = 'metric-value mono ' + colorClass(todayTotal);
+  document.getElementById('d-total').textContent = fmt(total);
+  document.getElementById('d-total').className = 'metric-value mono ' + colorClass(total);
+  document.getElementById('d-taxa').textContent = taxa !== null ? taxa + '%' : '—';
+  document.getElementById('d-taxa').className = 'metric-value mono ' + (taxa >= 50 ? 'green' : taxa !== null ? 'amber' : '');
+  document.getElementById('d-trades-hoje').textContent = todayTrades.length + ' / 5';
+  document.getElementById('d-total-trades').textContent = total_trades;
+
+  // Meta bar
+  const metaPct = Math.min(100, Math.max(0, (todayTotal / 100) * 100));
+  const metaBar = document.getElementById('d-meta-bar');
+  metaBar.style.width = metaPct + '%';
+  metaBar.className = 'progress-bar ' + (todayTotal >= 100 ? 'green' : todayTotal >= 50 ? 'amber' : 'green');
+  document.getElementById('d-meta-pct').textContent = Math.round(metaPct) + '%';
+  document.getElementById('d-meta-valor').textContent = 'R$ ' + Math.round(todayTotal) + ' de R$ 100';
+  document.getElementById('d-status-dia').textContent = todayTotal >= 100 ? '🎯 Meta atingida!' : todayTrades.length >= 5 ? '⛔ Limite de trades' : '';
+
+  // Loss bar
+  const lossPct = Math.min(100, (todayLoss / 60) * 100);
+  const lossBar = document.getElementById('d-loss-bar');
+  lossBar.style.width = lossPct + '%';
+  lossBar.className = 'progress-bar ' + (lossPct >= 100 ? 'red' : lossPct >= 60 ? 'amber' : 'amber');
+  document.getElementById('d-loss-pct').textContent = Math.round(lossPct) + '%';
+  document.getElementById('d-loss-valor').textContent = 'R$ ' + Math.round(todayLoss) + ' de R$ 60 perdidos';
+
+  // Tabela últimos 5
+  const recentes = [...trades].reverse().slice(0, 5);
+  const tabela = document.getElementById('dash-tabela');
+  if (recentes.length === 0) {
+    tabela.innerHTML = '<div class="empty">Nenhum trade registrado ainda.</div>';
+    return;
+  }
+  tabela.innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Data</th><th>Setup</th><th>Direção</th><th>Resultado</th><th>R$</th><th>Regra</th>
+      </tr></thead>
+      <tbody>${recentes.map(t => `
+        <tr>
+          <td>${t.data || '—'}</td>
+          <td>${t.setup || '—'}</td>
+          <td>${t.direcao || '—'}</td>
+          <td>${badgeResultado(t.resultado)}</td>
+          <td class="${colorClass(t.valor)}" style="font-family:'JetBrains Mono',monospace;font-weight:500;">${fmt(t.valor)}</td>
+          <td>${badgeRegra(t.regra)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// =====================
+// HISTÓRICO
+// =====================
+function renderHistorico() {
+  const fr = document.getElementById('filtro-resultado').value;
+  const fg = document.getElementById('filtro-regra').value;
+
+  let filtered = trades.filter(t => {
+    if (fr && t.resultado !== fr) return false;
+    if (fg && t.regra !== fg) return false;
+    return true;
+  });
+
+  const gains = filtered.filter(t => t.resultado === 'gain').length;
+  const losses = filtered.filter(t => t.resultado === 'loss').length;
+  const semRegra = filtered.filter(t => t.regra === 'nao');
+  const semRegraLoss = semRegra.filter(t => t.resultado === 'loss').length;
+  const semRegraPct = semRegra.length > 0 ? Math.round((semRegraLoss / semRegra.length) * 100) : 0;
+
+  document.getElementById('h-total').textContent = filtered.length;
+  document.getElementById('h-gains').textContent = gains;
+  document.getElementById('h-losses').textContent = losses;
+  document.getElementById('h-semregra').textContent = semRegraPct + '%';
+
+  const tabela = document.getElementById('hist-tabela');
+  if (filtered.length === 0) {
+    tabela.innerHTML = '<div class="empty">Nenhum trade encontrado.</div>';
+    return;
+  }
+
+  tabela.innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Data</th><th>Hora</th><th>Setup</th><th>Direção</th><th>Entrada</th><th>Stop</th><th>Alvo</th><th>Resultado</th><th>R$</th><th>Regra</th><th>Obs</th>
+      </tr></thead>
+      <tbody>${[...filtered].reverse().map(t => `
+        <tr>
+          <td>${t.data || '—'}</td>
+          <td>${t.hora || '—'}</td>
+          <td>${t.setup || '—'}</td>
+          <td>${t.direcao || '—'}</td>
+          <td class="mono">${t.entrada || '—'}</td>
+          <td class="mono">${t.stop || '—'}</td>
+          <td class="mono">${t.alvo || '—'}</td>
+          <td>${badgeResultado(t.resultado)}</td>
+          <td class="${colorClass(t.valor)} mono" style="font-weight:500;">${fmt(t.valor)}</td>
+          <td>${badgeRegra(t.regra)}</td>
+          <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);">${t.obs || '—'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// =====================
+// SIMULADOR
+// =====================
+function simUpdate() {
+  const wr = parseInt(document.getElementById('sim-wr').value) / 100;
+  const td = parseInt(document.getElementById('sim-td').value);
+  document.getElementById('sim-wr-out').textContent = Math.round(wr * 100) + '%';
+  document.getElementById('sim-td-out').textContent = td;
+
+  const daily = (td * wr * 60) - (td * (1 - wr) * 20);
+  const month = daily * 20;
+  const cap = 1000 + month;
+
+  const dEl = document.getElementById('sim-daily');
+  dEl.textContent = fmt(daily);
+  dEl.className = 'metric-value mono ' + colorClass(daily);
+
+  const mEl = document.getElementById('sim-month');
+  mEl.textContent = fmt(month);
+  mEl.className = 'metric-value mono ' + colorClass(month);
+
+  const cEl = document.getElementById('sim-capital');
+  cEl.textContent = 'R$ ' + Math.round(cap).toLocaleString('pt-BR');
+  cEl.className = 'metric-value mono ' + colorClass(cap - 1000);
+
+  const rEl = document.getElementById('sim-ruin');
+  if (daily >= 0) { rEl.textContent = '∞'; rEl.className = 'metric-value mono green'; }
+  else { rEl.textContent = Math.ceil(1000 / Math.abs(daily)) + ' dias'; rEl.className = 'metric-value mono red'; }
+}
+
+// =====================
+// EXPORT CSV
+// =====================
+function exportarCSV() {
+  if (trades.length === 0) { showToast('Sem trades para exportar.', 'red'); return; }
+  const cols = ['data','hora','setup','direcao','resultado','entrada','stop','alvo','valor','regra','obs'];
+  const rows = [cols.join(','), ...trades.map(t => cols.map(c => '"' + (t[c] || '') + '"').join(','))];
+  const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'trades_win.csv'; a.click();
+}
+
+// =====================
+// HELPERS
+// =====================
+function fmt(v) {
+  if (v === undefined || v === null || v === '' || isNaN(v)) return 'R$ 0';
+  const n = Math.round(parseFloat(v));
+  return (n >= 0 ? '+' : '-') + 'R$ ' + Math.abs(n).toLocaleString('pt-BR');
+}
+function colorClass(v) {
+  const n = parseFloat(v);
+  if (n > 0) return 'green'; if (n < 0) return 'red'; return 'amber';
+}
+function badgeResultado(r) {
+  if (r === 'gain') return '<span class="badge green">Gain</span>';
+  if (r === 'loss') return '<span class="badge red">Loss</span>';
+  if (r === 'be') return '<span class="badge amber">BE</span>';
+  return '—';
+}
+function badgeRegra(r) {
+  if (r === 'sim') return '<span class="badge green">Sim</span>';
+  if (r === 'nao') return '<span class="badge red">Não</span>';
+  return '—';
+}
+
+// =====================
+// INIT
+// =====================
+const hoje = new Date().toISOString().split('T')[0];
+document.getElementById('f-data').value = hoje;
+document.getElementById('f-hora').value = new Date().toTimeString().slice(0,5);
+if (!SHEETDB_URL) document.getElementById('config-banner').style.display = 'flex';
+simUpdate();
+renderDashboard();
+</script>
+</body>
+</html>
